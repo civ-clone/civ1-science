@@ -333,6 +333,8 @@ describe('Chieftain research', (): void => {
       // Not the advance being researched: a client asks about each advance it offers.
       playerResearch.research(Pottery);
 
+      expect(playerResearch.researching()).to.equal(Pottery);
+
       return doublesResearchToward(
         playerResearch,
         Alphabet,
@@ -344,6 +346,33 @@ describe('Chieftain research', (): void => {
 
     it('says a person’s research counts twice toward any advance another civilization gained, on Chieftain', (): void => {
       expect(toward(Chieftain, 'person', 'computer')).to.equal(true);
+    });
+
+    it('asks about the advance being researched by default', (): void => {
+      const {
+          seat,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry,
+        } = setUp(Chieftain),
+        playerResearch = seat(new Player(), 'person');
+
+      seat(new Player(), 'computer').addAdvance(Alphabet);
+
+      const doubled = (): boolean =>
+        doublesResearchToward(
+          playerResearch,
+          undefined,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry
+        );
+
+      playerResearch.research(Pottery);
+      expect(doubled()).to.equal(false);
+
+      playerResearch.research(Alphabet);
+      expect(doubled()).to.equal(true);
     });
 
     it('says it doesn’t otherwise', (): void => {
