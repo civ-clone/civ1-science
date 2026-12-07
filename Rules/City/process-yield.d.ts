@@ -3,6 +3,8 @@ import { PlayerResearchRegistry } from '@civ-clone/core-science/PlayerResearchRe
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import { ClientRegistry } from '@civ-clone/core-client/ClientRegistry';
 import { GameDifficultyRegistry } from '@civ-clone/core-difficulty/GameDifficultyRegistry';
+import Advance from '@civ-clone/core-science/Advance';
+import City from '@civ-clone/core-city/City';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import Yield from '@civ-clone/core-yield/Yield';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
@@ -21,8 +23,40 @@ export declare const setiShare: (cityYields: Yield[]) => number;
  */
 export declare const knownElsewhere: (
   playerResearch: PlayerResearch,
-  playerResearchRegistry: PlayerResearchRegistry
+  playerResearchRegistry: PlayerResearchRegistry,
+  researching?: typeof Advance | null
 ) => boolean;
+/**
+ * Whether a city's research adds to its player's at all: not in civil disorder, nor under Anarchy, when no scientific
+ *  research happens (p217, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or Rome on 640K a Day. Rocklin,
+ *  CA: Prima Publishing).
+ */
+export declare const addsResearch: (
+  city: City,
+  cityYields: Yield[],
+  ruleRegistry?: RuleRegistry,
+  playerGovernmentRegistry?: PlayerGovernmentRegistry
+) => boolean;
+/**
+ * Whether `playerResearch`'s research counts twice toward `AdvanceType` (the advance being researched, by default): on
+ *  Chieftain, for a person, toward an advance another civilization knows (civd `CITYMGT.C` ~1815–1820,
+ *  civ-clone/web-renderer#174).
+ */
+export declare const doublesResearchToward: (
+  playerResearch: PlayerResearch,
+  AdvanceType?: typeof Advance | null,
+  playerResearchRegistry?: PlayerResearchRegistry,
+  gameDifficultyRegistry?: GameDifficultyRegistry,
+  clientRegistry?: ClientRegistry
+) => boolean;
+/**
+ * The research a city adds a second time where it counts twice: all of it but the SETI Program's half, which v474.05
+ *  adds after the doubling.
+ */
+export declare const researchCountedTwice: (
+  research: number,
+  cityYields: Yield[]
+) => number;
 export declare const getRules: (
   playerResearchRegistry?: PlayerResearchRegistry,
   ruleRegistry?: RuleRegistry,
