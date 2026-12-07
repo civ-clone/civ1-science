@@ -20,6 +20,7 @@ import {
 } from '@civ-clone/core-difficulty/GameDifficultyRegistry';
 import { ADD_RESEARCH_RULE } from '../../RuleIds';
 import { Anarchy } from '@civ-clone/civ1-government/Governments';
+import Advance from '@civ-clone/core-science/Advance';
 import City from '@civ-clone/core-city/City';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -55,10 +56,9 @@ export const setiShare = (cityYields: Yield[]): number =>
  */
 export const knownElsewhere = (
   playerResearch: PlayerResearch,
-  playerResearchRegistry: PlayerResearchRegistry
+  playerResearchRegistry: PlayerResearchRegistry,
+  researching: typeof Advance | null = playerResearch.researching()
 ): boolean => {
-  const researching = playerResearch.researching();
-
   return (
     researching !== null &&
     playerResearchRegistry
@@ -74,6 +74,45 @@ export const knownElsewhere = (
       )
   );
 };
+
+/**
+ * Whether a city's research adds to its player's at all: not in civil disorder, nor under Anarchy, when no scientific
+ *  research happens (p217, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or Rome on 640K a Day. Rocklin,
+ *  CA: Prima Publishing).
+ */
+export const addsResearch = (
+  city: City,
+  cityYields: Yield[],
+  ruleRegistry: RuleRegistry = ruleRegistryInstance,
+  playerGovernmentRegistry: PlayerGovernmentRegistry = playerGovernmentRegistryInstance
+): boolean =>
+  !inCivilDisorder(city, cityYields, ruleRegistry) &&
+  !governedBy(city.player(), [Anarchy], playerGovernmentRegistry);
+
+/**
+ * Whether `playerResearch`'s research counts twice toward `AdvanceType` (the advance being researched, by default): on
+ *  Chieftain, for a person, toward an advance another civilization knows (civd `CITYMGT.C` ~1815–1820,
+ *  civ-clone/web-renderer#174).
+ */
+export const doublesResearchToward = (
+  playerResearch: PlayerResearch,
+  AdvanceType: typeof Advance | null = playerResearch.researching(),
+  playerResearchRegistry: PlayerResearchRegistry = playerResearchRegistryInstance,
+  gameDifficultyRegistry: GameDifficultyRegistry = gameDifficultyRegistryInstance,
+  clientRegistry: ClientRegistry = clientRegistryInstance
+): boolean =>
+  levelOf(gameDifficultyRegistry) === 0 &&
+  isHuman(playerResearch.player(), clientRegistry) &&
+  knownElsewhere(playerResearch, playerResearchRegistry, AdvanceType);
+
+/**
+ * The research a city adds a second time where it counts twice: all of it but the SETI Program's half, which v474.05
+ *  adds after the doubling.
+ */
+export const researchCountedTwice = (
+  research: number,
+  cityYields: Yield[]
+): number => Math.max(0, research - setiShare(cityYields));
 
 export const getRules: (
   playerResearchRegistry?: PlayerResearchRegistry,
@@ -91,15 +130,8 @@ export const getRules: (
   new ProcessYield(
     ADD_RESEARCH_RULE,
     new Criterion((cityYield: Yield): boolean => cityYield instanceof Research),
-    new Criterion(
-      (cityYield: Yield, city: City, yields: Yield[]) =>
-        !inCivilDisorder(city, yields, ruleRegistry)
-    ),
-    // Under Anarchy no scientific research happens: p217, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or
-    // Rome on 640K a Day. Rocklin, CA: Prima Publishing
-    new Criterion(
-      (cityYield: Yield, city: City): boolean =>
-        !governedBy(city.player(), [Anarchy], playerGovernmentRegistry)
+    new Criterion((cityYield: Yield, city: City, yields: Yield[]): boolean =>
+      addsResearch(city, yields, ruleRegistry, playerGovernmentRegistry)
     ),
     // On Chieftain, a person's research counts twice toward an advance another civilization knows, and the SETI
     //  Program's half is of the city's research before that (civd `CITYMGT.C` ~1815–1820, civ-clone/web-renderer#174):
@@ -113,10 +145,13 @@ export const getRules: (
     //  Added as one, so research that completes an advance carries its overflow as it would.
     new Effect((cityYield: Yield, city: City, cityYields: Yield[]): void => {
       const playerResearch = playerResearchRegistry.getByPlayer(city.player()),
-        doubled =
-          levelOf(gameDifficultyRegistry) === 0 &&
-          isHuman(city.player(), clientRegistry) &&
-          knownElsewhere(playerResearch, playerResearchRegistry);
+        doubled = doublesResearchToward(
+          playerResearch,
+          playerResearch.researching(),
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry
+        );
 
       if (!doubled) {
         playerResearch.add(cityYield);
@@ -127,7 +162,7 @@ export const getRules: (
       const research = cityYield.clone();
 
       research.add(
-        Math.max(0, cityYield.value() - setiShare(cityYields)),
+        researchCountedTwice(cityYield.value(), cityYields),
         'Chieftain'
       );
 

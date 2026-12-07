@@ -30,7 +30,11 @@ import { Research } from '../Yields';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import { expect } from 'chai';
 import offered, { offeredFrom } from '../Rules/Research/offered';
-import processYield from '../Rules/City/process-yield';
+import processYield, {
+  SETI_PROVIDER,
+  doublesResearchToward,
+  researchCountedTwice,
+} from '../Rules/City/process-yield';
 import setUpCity from '@civ-clone/civ1-city/tests/lib/setUpCity';
 import withheld from '../Rules/Research/withheld';
 
@@ -96,7 +100,13 @@ describe('Chieftain research', (): void => {
       ...offered(gameDifficultyRegistry, clientRegistry, ruleRegistry)
     );
 
-    return { ruleRegistry, seat };
+    return {
+      ruleRegistry,
+      seat,
+      playerResearchRegistry,
+      gameDifficultyRegistry,
+      clientRegistry,
+    };
   };
 
   describe('double research toward an advance someone has', (): void => {
@@ -299,6 +309,89 @@ describe('Chieftain research', (): void => {
     it('offers every advance on Chieftain, and to a computer player', (): void => {
       expect(offeredTo(Chieftain, 'person')).to.have.length(6);
       expect(offeredTo(King, 'computer')).to.have.length(6);
+    });
+  });
+  describe('the helpers a client estimates with', (): void => {
+    const toward = (
+      Level: typeof Difficulty,
+      kind: Seat,
+      knownBy: Seat | null,
+      starting: boolean = false
+    ): boolean => {
+      const {
+          seat,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry,
+        } = setUp(Level),
+        playerResearch = seat(new Player(), kind);
+
+      if (knownBy !== null) {
+        seat(new Player(), knownBy).addAdvance(Alphabet, { starting });
+      }
+
+      // Not the advance being researched: a client asks about each advance it offers.
+      playerResearch.research(Pottery);
+
+      expect(playerResearch.researching()).to.equal(Pottery);
+
+      return doublesResearchToward(
+        playerResearch,
+        Alphabet,
+        playerResearchRegistry,
+        gameDifficultyRegistry,
+        clientRegistry
+      );
+    };
+
+    it('says a person’s research counts twice toward any advance another civilization gained, on Chieftain', (): void => {
+      expect(toward(Chieftain, 'person', 'computer')).to.equal(true);
+    });
+
+    it('asks about the advance being researched by default', (): void => {
+      const {
+          seat,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry,
+        } = setUp(Chieftain),
+        playerResearch = seat(new Player(), 'person');
+
+      seat(new Player(), 'computer').addAdvance(Alphabet);
+
+      const doubled = (): boolean =>
+        doublesResearchToward(
+          playerResearch,
+          undefined,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry
+        );
+
+      playerResearch.research(Pottery);
+      expect(doubled()).to.equal(false);
+
+      playerResearch.research(Alphabet);
+      expect(doubled()).to.equal(true);
+    });
+
+    it('says it doesn’t otherwise', (): void => {
+      expect(toward(Chieftain, 'person', null)).to.equal(false);
+      expect(toward(Chieftain, 'person', 'computer', true)).to.equal(false);
+      expect(toward(Chieftain, 'person', 'barbarian')).to.equal(false);
+      expect(toward(Chieftain, 'computer', 'computer')).to.equal(false);
+      expect(toward(Warlord, 'person', 'computer')).to.equal(false);
+    });
+
+    it('counts all of a city’s research twice but the SETI Program’s share', (): void => {
+      expect(researchCountedTwice(6, [new Research(6)])).to.equal(6);
+      expect(
+        researchCountedTwice(9, [
+          new Research(6),
+          new Research(3, SETI_PROVIDER),
+        ])
+      ).to.equal(6);
+      expect(researchCountedTwice(0, [])).to.equal(0);
     });
   });
 });

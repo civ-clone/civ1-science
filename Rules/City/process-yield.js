@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getRules = exports.knownElsewhere = exports.setiShare = exports.SETI_PROVIDER = void 0;
+exports.getRules = exports.researchCountedTwice = exports.doublesResearchToward = exports.addsResearch = exports.knownElsewhere = exports.setiShare = exports.SETI_PROVIDER = void 0;
 const PlayerGovernmentRegistry_1 = require("@civ-clone/core-government/PlayerGovernmentRegistry");
 const PlayerResearchRegistry_1 = require("@civ-clone/core-science/PlayerResearchRegistry");
 const RuleRegistry_1 = require("@civ-clone/core-rule/RuleRegistry");
@@ -35,8 +35,7 @@ exports.setiShare = setiShare;
  *  `ADVISORS.C:100`, `ECONOMY.C` ~766). An advance a civilization started with doesn't count: those are given before
  *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822).
  */
-const knownElsewhere = (playerResearch, playerResearchRegistry) => {
-    const researching = playerResearch.researching();
+const knownElsewhere = (playerResearch, playerResearchRegistry, researching = playerResearch.researching()) => {
     return (researching !== null &&
         playerResearchRegistry
             .entries()
@@ -48,11 +47,31 @@ const knownElsewhere = (playerResearch, playerResearchRegistry) => {
                 .some((advance) => advance instanceof researching)));
 };
 exports.knownElsewhere = knownElsewhere;
+/**
+ * Whether a city's research adds to its player's at all: not in civil disorder, nor under Anarchy, when no scientific
+ *  research happens (p217, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or Rome on 640K a Day. Rocklin,
+ *  CA: Prima Publishing).
+ */
+const addsResearch = (city, cityYields, ruleRegistry = RuleRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance) => !(0, civilDisorder_1.default)(city, cityYields, ruleRegistry) &&
+    !(0, governedBy_1.default)(city.player(), [Governments_1.Anarchy], playerGovernmentRegistry);
+exports.addsResearch = addsResearch;
+/**
+ * Whether `playerResearch`'s research counts twice toward `AdvanceType` (the advance being researched, by default): on
+ *  Chieftain, for a person, toward an advance another civilization knows (civd `CITYMGT.C` ~1815–1820,
+ *  civ-clone/web-renderer#174).
+ */
+const doublesResearchToward = (playerResearch, AdvanceType = playerResearch.researching(), playerResearchRegistry = PlayerResearchRegistry_1.instance, gameDifficultyRegistry = GameDifficultyRegistry_1.instance, clientRegistry = ClientRegistry_1.instance) => (0, level_1.levelOf)(gameDifficultyRegistry) === 0 &&
+    (0, isHuman_1.default)(playerResearch.player(), clientRegistry) &&
+    (0, exports.knownElsewhere)(playerResearch, playerResearchRegistry, AdvanceType);
+exports.doublesResearchToward = doublesResearchToward;
+/**
+ * The research a city adds a second time where it counts twice: all of it but the SETI Program's half, which v474.05
+ *  adds after the doubling.
+ */
+const researchCountedTwice = (research, cityYields) => Math.max(0, research - (0, exports.setiShare)(cityYields));
+exports.researchCountedTwice = researchCountedTwice;
 const getRules = (playerResearchRegistry = PlayerResearchRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, gameDifficultyRegistry = GameDifficultyRegistry_1.instance, clientRegistry = ClientRegistry_1.instance) => [
-    new ProcessYield_1.default(RuleIds_1.ADD_RESEARCH_RULE, new Criterion_1.default((cityYield) => cityYield instanceof Yields_1.Research), new Criterion_1.default((cityYield, city, yields) => !(0, civilDisorder_1.default)(city, yields, ruleRegistry)), 
-    // Under Anarchy no scientific research happens: p217, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or
-    // Rome on 640K a Day. Rocklin, CA: Prima Publishing
-    new Criterion_1.default((cityYield, city) => !(0, governedBy_1.default)(city.player(), [Governments_1.Anarchy], playerGovernmentRegistry)), 
+    new ProcessYield_1.default(RuleIds_1.ADD_RESEARCH_RULE, new Criterion_1.default((cityYield) => cityYield instanceof Yields_1.Research), new Criterion_1.default((cityYield, city, yields) => (0, exports.addsResearch)(city, yields, ruleRegistry, playerGovernmentRegistry)), 
     // On Chieftain, a person's research counts twice toward an advance another civilization knows, and the SETI
     //  Program's half is of the city's research before that (civd `CITYMGT.C` ~1815–1820, civ-clone/web-renderer#174):
     //
@@ -64,15 +83,13 @@ const getRules = (playerResearchRegistry = PlayerResearchRegistry_1.instance, ru
     //
     //  Added as one, so research that completes an advance carries its overflow as it would.
     new Effect_1.default((cityYield, city, cityYields) => {
-        const playerResearch = playerResearchRegistry.getByPlayer(city.player()), doubled = (0, level_1.levelOf)(gameDifficultyRegistry) === 0 &&
-            (0, isHuman_1.default)(city.player(), clientRegistry) &&
-            (0, exports.knownElsewhere)(playerResearch, playerResearchRegistry);
+        const playerResearch = playerResearchRegistry.getByPlayer(city.player()), doubled = (0, exports.doublesResearchToward)(playerResearch, playerResearch.researching(), playerResearchRegistry, gameDifficultyRegistry, clientRegistry);
         if (!doubled) {
             playerResearch.add(cityYield);
             return;
         }
         const research = cityYield.clone();
-        research.add(Math.max(0, cityYield.value() - (0, exports.setiShare)(cityYields)), 'Chieftain');
+        research.add((0, exports.researchCountedTwice)(cityYield.value(), cityYields), 'Chieftain');
         playerResearch.add(research);
     })),
 ];
