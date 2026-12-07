@@ -20,7 +20,8 @@ const level_1 = require("@civ-clone/civ1-difficulty/level");
  *      if (!((forced || (nopt > 1 && (i - tech_count[civ]) % 3 == 0 && cur_tier)) && (!forced || menu[nopt] != i))) {
  *
  *  `tech_count` is the advances counted as known (`advanceCount`, the `AdvanceCount` rules) plus 1, as v474.05 starts
- *  it at 1. An advance that isn't one of Civ1's is always offered, after Civ1's.
+ *  it at 1. An advance that isn't one of Civ1's is always offered. `offered()` keeps `available()`'s order, so the
+ *  order this returns only decides which are left out.
  */
 const offeredFrom = (available, techCount) => {
     const civ1 = available
@@ -37,9 +38,15 @@ const offeredFrom = (available, techCount) => {
 };
 exports.offeredFrom = offeredFrom;
 // On Chieftain, and for computer players, who choose from every advance (the rating loop before the menu), all are
-//  offered.
+//  offered. The advance being researched always is: v474.05 builds the menu once, when the player chooses, but
+//  `offered()` is worked out afresh, and an advance gained since could otherwise leave it out.
 const getRules = (gameDifficultyRegistry = GameDifficultyRegistry_1.instance, clientRegistry = ClientRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance) => [
-    new Offered_1.default(RuleIds_1.OFFERED_RULE, new Criterion_1.default(() => (0, level_1.levelOf)(gameDifficultyRegistry) > 0), new Criterion_1.default((playerResearch) => (0, isHuman_1.default)(playerResearch.player(), clientRegistry)), new Effect_1.default((playerResearch, available) => (0, exports.offeredFrom)(available, (0, advanceCount_1.default)(playerResearch, ruleRegistry) + 1))),
+    new Offered_1.default(RuleIds_1.OFFERED_RULE, new Criterion_1.default(() => (0, level_1.levelOf)(gameDifficultyRegistry) > 0), new Criterion_1.default((playerResearch) => (0, isHuman_1.default)(playerResearch.player(), clientRegistry)), new Effect_1.default((playerResearch, available) => {
+        const listed = (0, exports.offeredFrom)(available, (0, advanceCount_1.default)(playerResearch, ruleRegistry) + 1), researching = playerResearch.researching();
+        return researching !== null && !listed.includes(researching)
+            ? [...listed, researching]
+            : listed;
+    })),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;

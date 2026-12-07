@@ -30,9 +30,10 @@ const setiShare = (cityYields) => cityYields
     .reduce((total, [value]) => total + value, 0);
 exports.setiShare = setiShare;
 /**
- * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already knows,
- *  even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
- *  `ADVISORS.C:100`, `ECONOMY.C` ~766).
+ * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already gained
+ *  in play, even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
+ *  `ADVISORS.C:100`, `ECONOMY.C` ~766). An advance a civilization started with doesn't count: those are given before
+ *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822).
  */
 const knownElsewhere = (playerResearch, playerResearchRegistry) => {
     const researching = playerResearch.researching();
@@ -41,7 +42,10 @@ const knownElsewhere = (playerResearch, playerResearchRegistry) => {
             .entries()
             .some((other) => other !== playerResearch &&
             !(0, isBarbarian_1.default)(other.player()) &&
-            other.completed(researching)));
+            other.completed(researching) &&
+            !other
+                .startingAdvances()
+                .some((advance) => advance instanceof researching)));
 };
 exports.knownElsewhere = knownElsewhere;
 const getRules = (playerResearchRegistry = PlayerResearchRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, gameDifficultyRegistry = GameDifficultyRegistry_1.instance, clientRegistry = ClientRegistry_1.instance) => [

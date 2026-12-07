@@ -29,7 +29,8 @@ import { levelOf } from '@civ-clone/civ1-difficulty/level';
  *      if (!((forced || (nopt > 1 && (i - tech_count[civ]) % 3 == 0 && cur_tier)) && (!forced || menu[nopt] != i))) {
  *
  *  `tech_count` is the advances counted as known (`advanceCount`, the `AdvanceCount` rules) plus 1, as v474.05 starts
- *  it at 1. An advance that isn't one of Civ1's is always offered, after Civ1's.
+ *  it at 1. An advance that isn't one of Civ1's is always offered. `offered()` keeps `available()`'s order, so the
+ *  order this returns only decides which are left out.
  */
 export const offeredFrom = (
   available: (typeof Advance)[],
@@ -58,7 +59,8 @@ export const offeredFrom = (
 };
 
 // On Chieftain, and for computer players, who choose from every advance (the rating loop before the menu), all are
-//  offered.
+//  offered. The advance being researched always is: v474.05 builds the menu once, when the player chooses, but
+//  `offered()` is worked out afresh, and an advance gained since could otherwise leave it out.
 export const getRules: (
   gameDifficultyRegistry?: GameDifficultyRegistry,
   clientRegistry?: ClientRegistry,
@@ -78,8 +80,17 @@ export const getRules: (
       (
         playerResearch: PlayerResearch,
         available: (typeof Advance)[]
-      ): (typeof Advance)[] =>
-        offeredFrom(available, advanceCount(playerResearch, ruleRegistry) + 1)
+      ): (typeof Advance)[] => {
+        const listed = offeredFrom(
+            available,
+            advanceCount(playerResearch, ruleRegistry) + 1
+          ),
+          researching = playerResearch.researching();
+
+        return researching !== null && !listed.includes(researching)
+          ? [...listed, researching]
+          : listed;
+      }
     )
   ),
 ];

@@ -104,14 +104,15 @@ describe('Chieftain research', (): void => {
       Level: typeof Difficulty,
       kind: Seat,
       knownBy: Seat | null,
-      yields: Research[] = [new Research(6)]
+      yields: Research[] = [new Research(6)],
+      starting: boolean = false
     ): Promise<number> => {
       const { ruleRegistry, seat } = setUp(Level),
         city = await setUpCity({ ruleRegistry }),
         playerResearch = seat(city.player(), kind);
 
       if (knownBy !== null) {
-        seat(new Player(), knownBy).addAdvance(Alphabet);
+        seat(new Player(), knownBy).addAdvance(Alphabet, { starting });
       }
 
       playerResearch.research(Alphabet);
@@ -139,6 +140,18 @@ describe('Chieftain research', (): void => {
 
     it('counts it once when only the Barbarians know it', async (): Promise<void> => {
       expect(await progressAfter(Chieftain, 'person', 'barbarian')).to.equal(6);
+    });
+
+    it('counts it once when the other civilization only started with it', async (): Promise<void> => {
+      expect(
+        await progressAfter(
+          Chieftain,
+          'person',
+          'computer',
+          [new Research(6)],
+          true
+        )
+      ).to.equal(6);
     });
 
     it('counts it once on Warlord', async (): Promise<void> => {
@@ -262,6 +275,22 @@ describe('Chieftain research', (): void => {
       expect(offeredTo(King, 'person')).to.eql([
         Alphabet,
         BronzeWorking,
+        Masonry,
+        Pottery,
+      ]);
+    });
+
+    it('keeps offering the advance being researched', (): void => {
+      const { seat } = setUp(King),
+        playerResearch = seat(new Player(), 'person');
+
+      // Ceremonial Burial (25) is left out with tech_count 1, but stays while it's being researched.
+      playerResearch.research(CeremonialBurial);
+
+      expect(playerResearch.offered()).to.eql([
+        Alphabet,
+        BronzeWorking,
+        CeremonialBurial,
         Masonry,
         Pottery,
       ]);

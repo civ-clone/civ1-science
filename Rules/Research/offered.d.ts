@@ -11,7 +11,8 @@ import Offered from '@civ-clone/core-science/Rules/Offered';
  *      if (!((forced || (nopt > 1 && (i - tech_count[civ]) % 3 == 0 && cur_tier)) && (!forced || menu[nopt] != i))) {
  *
  *  `tech_count` is the advances counted as known (`advanceCount`, the `AdvanceCount` rules) plus 1, as v474.05 starts
- *  it at 1. An advance that isn't one of Civ1's is always offered, after Civ1's.
+ *  it at 1. An advance that isn't one of Civ1's is always offered. `offered()` keeps `available()`'s order, so the
+ *  order this returns only decides which are left out.
  */
 export declare const offeredFrom: (
   available: (typeof Advance)[],

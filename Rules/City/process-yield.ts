@@ -48,9 +48,10 @@ export const setiShare = (cityYields: Yield[]): number =>
     .reduce((total: number, [value]) => total + value, 0);
 
 /**
- * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already knows,
- *  even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
- *  `ADVISORS.C:100`, `ECONOMY.C` ~766).
+ * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already gained
+ *  in play, even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
+ *  `ADVISORS.C:100`, `ECONOMY.C` ~766). An advance a civilization started with doesn't count: those are given before
+ *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822).
  */
 export const knownElsewhere = (
   playerResearch: PlayerResearch,
@@ -66,7 +67,10 @@ export const knownElsewhere = (
         (other: PlayerResearch): boolean =>
           other !== playerResearch &&
           !isBarbarian(other.player()) &&
-          other.completed(researching)
+          other.completed(researching) &&
+          !other
+            .startingAdvances()
+            .some((advance): boolean => advance instanceof researching)
       )
   );
 };

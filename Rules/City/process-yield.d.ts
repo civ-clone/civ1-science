@@ -14,9 +14,10 @@ export declare const SETI_PROVIDER = 'SetiProgram';
 /** The share of a city's research that the SETI Program added. */
 export declare const setiShare: (cityYields: Yield[]) => number;
 /**
- * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already knows,
- *  even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
- *  `ADVISORS.C:100`, `ECONOMY.C` ~766).
+ * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already gained
+ *  in play, even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
+ *  `ADVISORS.C:100`, `ECONOMY.C` ~766). An advance a civilization started with doesn't count: those are given before
+ *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822).
  */
 export declare const knownElsewhere: (
   playerResearch: PlayerResearch,
