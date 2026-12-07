@@ -17,3 +17,18 @@ export const CATCH_UP_RULE = 'civ1-science:research/catch-up/from-ad';
  */
 export const ADVANCE_COUNT_RULE =
   'civ1-science:research/advance-count/gained-in-play';
+
+/**
+ * On Chieftain, a person's research counts double toward an advance another civilization already knows, as v474.05
+ *  (civ-clone/web-renderer#174). It's part of the rule that adds a city's research to its player's.
+ */
+export const ADD_RESEARCH_RULE = 'civ1-science:city/process-yield/add-research';
+
+/**
+ * On Chieftain, half of a computer player's advances that a person doesn't have are withheld, as v474.05
+ *  (civ-clone/web-renderer#174).
+ */
+export const WITHHELD_RULE = 'civ1-science:research/withheld/chieftain';
+
+/** From Warlord up, a person is offered only some of the advances they could research, as v474.05 (civ-clone/web-renderer#174). */
+export const OFFERED_RULE = 'civ1-science:research/offered/from-warlord';

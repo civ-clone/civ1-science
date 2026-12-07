@@ -4,6 +4,7 @@ import advanceCount from './Rules/Research/advance-count';
 import captured from './Rules/City/captured';
 import complete from './Rules/Research/complete';
 import cost from './Rules/Research/cost';
+import offered from './Rules/Research/offered';
 import processYield from './Rules/City/process-yield';
 import {
   deriveRequirementsRules,
@@ -12,6 +13,7 @@ import {
 import requiresAdvances from './Requirements';
 import started from './Rules/Research/started';
 import turnStart from './Rules/Player/turn-start';
+import withheld from './Rules/Research/withheld';
 import { Game, defaultGame } from '@civ-clone/core-game';
 
 export const register = (game: Game): void => {
@@ -29,7 +31,15 @@ export const register = (game: Game): void => {
       game.year,
       game.rules
     ),
-    ...processYield(game.playerResearch, game.rules, game.playerGovernments)
+    ...processYield(
+      game.playerResearch,
+      game.rules,
+      game.playerGovernments,
+      game.difficulty,
+      game.clients
+    ),
+    ...withheld(game.difficulty, game.clients, game.playerResearch, game.rng),
+    ...offered(game.difficulty, game.clients, game.rules)
   );
 
   // Which advances a player can research, from the entries in `Requirements`: their rules land where the research
