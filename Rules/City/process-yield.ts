@@ -68,7 +68,7 @@ export const knownElsewhere = (
       .entries()
       .some(
         (other: PlayerResearch): boolean =>
-          (other !== playerResearch || researching.repeatable) &&
+          (other !== playerResearch || researching.repeatable === true) &&
           !isBarbarian(other.player()) &&
           other.completed(researching) &&
           !other

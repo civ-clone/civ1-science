@@ -42,7 +42,7 @@ const knownElsewhere = (playerResearch, playerResearchRegistry, researching = pl
     return (researching !== null &&
         playerResearchRegistry
             .entries()
-            .some((other) => (other !== playerResearch || researching.repeatable) &&
+            .some((other) => (other !== playerResearch || researching.repeatable === true) &&
             !(0, isBarbarian_1.default)(other.player()) &&
             other.completed(researching) &&
             !other
