@@ -1,3 +1,4 @@
+import { STARTING_ADVANCES_RULE } from '../../RuleIds';
 import {
   AdvanceRegistry,
   instance as advanceRegistryInstance,
@@ -20,9 +21,7 @@ import { Low } from '@civ-clone/core-rule/Priorities';
 import Player from '@civ-clone/core-player/Player';
 import { instance as rngInstance } from '@civ-clone/core-random';
 
-/** The rule that gives a new player up to three advances to start with, picked at random. */
-export const STARTING_ADVANCES_RULE =
-  'civ1-science:player/added/starting-advances';
+export { STARTING_ADVANCES_RULE };
 
 export const getRules: (
   advanceRegistry?: AdvanceRegistry,
