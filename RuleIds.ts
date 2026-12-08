@@ -32,3 +32,10 @@ export const WITHHELD_RULE = 'civ1-science:research/withheld/chieftain';
 
 /** From Warlord up, a person is offered only some of the advances they could research, as v474.05 (civ-clone/web-renderer#174). */
 export const OFFERED_RULE = 'civ1-science:research/offered/from-warlord';
+
+/**
+ * A new player is given up to three advances at random. Not registered by this package: a rule set registers it
+ *  (`Rules/Player/added`'s `getStartingAdvancesRules`), as v474.05 gives none (civ-clone/web-renderer#1646).
+ */
+export const STARTING_ADVANCES_RULE =
+  'civ1-science:player/added/starting-advances';
