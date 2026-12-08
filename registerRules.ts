@@ -19,7 +19,9 @@ import { Game, defaultGame } from '@civ-clone/core-game';
 export const register = (game: Game): void => {
   game.rules.register(
     ...action(game.playerResearch),
-    ...added(game.advances, game.playerResearch, game.rules, game.rng),
+    // Not the random starting advances (`getStartingAdvancesRules`): a rule set registers those
+    //  (civ-clone/web-renderer#1646).
+    ...added(game.advances, game.playerResearch, game.rules),
     ...captured(game.playerResearch, game.rng, game.clients),
     ...complete(game.engine),
     ...advanceCount(),
