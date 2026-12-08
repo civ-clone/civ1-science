@@ -2,6 +2,7 @@ import {
   Alphabet,
   BronzeWorking,
   CeremonialBurial,
+  FutureTechnology,
   HorsebackRiding,
   Masonry,
   Pottery,
@@ -23,6 +24,7 @@ import Difficulty from '@civ-clone/core-difficulty/Difficulty';
 import Effect from '@civ-clone/core-rule/Effect';
 import GameDifficultyRegistry from '@civ-clone/core-difficulty/GameDifficultyRegistry';
 import Player from '@civ-clone/core-player/Player';
+import PlayerRegistry from '@civ-clone/core-player/PlayerRegistry';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import PlayerResearchRegistry from '@civ-clone/core-science/PlayerResearchRegistry';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
@@ -48,6 +50,7 @@ describe('Chieftain research', (): void => {
       playerResearchRegistry = new PlayerResearchRegistry(),
       gameDifficultyRegistry = new GameDifficultyRegistry(),
       clientRegistry = new ClientRegistry(),
+      playerRegistry = new PlayerRegistry(),
       seat = (player: Player, kind: Seat): PlayerResearch => {
         const playerResearch = new PlayerResearch(
           player,
@@ -69,6 +72,7 @@ describe('Chieftain research', (): void => {
         }
 
         playerResearchRegistry.register(playerResearch);
+        playerRegistry.register(player);
 
         return playerResearch;
       };
@@ -95,7 +99,8 @@ describe('Chieftain research', (): void => {
         gameDifficultyRegistry,
         clientRegistry,
         playerResearchRegistry,
-        (): number => rolls.shift() ?? 0
+        (): number => rolls.shift() ?? 0,
+        playerRegistry
       ),
       ...offered(gameDifficultyRegistry, clientRegistry, ruleRegistry)
     );
@@ -103,6 +108,7 @@ describe('Chieftain research', (): void => {
     return {
       ruleRegistry,
       seat,
+      playerRegistry,
       playerResearchRegistry,
       gameDifficultyRegistry,
       clientRegistry,
@@ -226,6 +232,39 @@ describe('Chieftain research', (): void => {
       expect(rolls).to.eql([0.9]);
     });
 
+    // civ-clone/web-renderer#1672: a defeated player leaves `PlayerRegistry`, and their research stays registered.
+    it('gives it when the only person without it has been defeated, without a roll', (): void => {
+      const rolls = [0.9],
+        { playerRegistry, seat } = setUp(Chieftain, rolls),
+        defeated = seat(new Player(), 'person'),
+        person = seat(new Player(), 'person'),
+        playerResearch = seat(new Player(), 'computer');
+
+      person.addAdvance(Alphabet);
+      playerRegistry.unregister(defeated.player());
+
+      playerResearch.research(Alphabet);
+      playerResearch.add(new Research(25));
+
+      expect(playerResearch.completed(Alphabet)).to.true;
+      expect(rolls).to.eql([0.9]);
+    });
+
+    it('still withholds it for a person in the game, with another defeated', (): void => {
+      const { playerRegistry, seat } = setUp(Chieftain, [0.5]),
+        defeated = seat(new Player(), 'person'),
+        playerResearch = seat(new Player(), 'computer');
+
+      seat(new Player(), 'person');
+      defeated.addAdvance(Alphabet);
+      playerRegistry.unregister(defeated.player());
+
+      playerResearch.research(Alphabet);
+      playerResearch.add(new Research(25));
+
+      expect(playerResearch.completed(Alphabet)).to.false;
+    });
+
     it('never withholds on Warlord', (): void => {
       expect(researched(Warlord, 'computer', false, [0.9]).completed(Alphabet))
         .to.true;
@@ -346,6 +385,33 @@ describe('Chieftain research', (): void => {
 
     it('says a person’s research counts twice toward any advance another civilization gained, on Chieftain', (): void => {
       expect(toward(Chieftain, 'person', 'computer')).to.equal(true);
+    });
+
+    // civ-clone/web-renderer#1674: v474.05 marks Future Technology as owned by whoever reaches it, the player too.
+    it('says it counts twice toward Future Technology once the player has one, and toward no other advance of their own', (): void => {
+      const {
+          seat,
+          playerResearchRegistry,
+          gameDifficultyRegistry,
+          clientRegistry,
+        } = setUp(Chieftain),
+        playerResearch = seat(new Player(), 'person'),
+        doubled = (AdvanceType: typeof Advance): boolean =>
+          doublesResearchToward(
+            playerResearch,
+            AdvanceType,
+            playerResearchRegistry,
+            gameDifficultyRegistry,
+            clientRegistry
+          );
+
+      expect(doubled(FutureTechnology)).to.equal(false);
+
+      playerResearch.addAdvance(FutureTechnology);
+      playerResearch.addAdvance(Alphabet);
+
+      expect(doubled(FutureTechnology)).to.equal(true);
+      expect(doubled(Alphabet)).to.equal(false);
     });
 
     it('asks about the advance being researched by default', (): void => {

@@ -19,7 +19,10 @@ export declare const setiShare: (cityYields: Yield[]) => number;
  * Whether `playerResearch` is researching an advance that another civilization (not the Barbarians) already gained
  *  in play, even one since destroyed: v474.05 asks whether anyone discovered it first (`advance_owners[i] & 7`, civd
  *  `ADVISORS.C:100`, `ECONOMY.C` ~766). An advance a civilization started with doesn't count: those are given before
- *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822).
+ *  `advance_owners` is set (`ECONOMY.C` ~724–726, ~822). For an advance that can be gained again (Future Technology),
+ *  the player's own count too: v474.05 sets `advance_owners[71]` for whoever reaches it and never asks whether the
+ *  owner is someone else, so research toward the next one doubles once the player has one
+ *  (civ-clone/web-renderer#1674).
  */
 export declare const knownElsewhere: (
   playerResearch: PlayerResearch,

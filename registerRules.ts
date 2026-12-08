@@ -38,7 +38,13 @@ export const register = (game: Game): void => {
       game.difficulty,
       game.clients
     ),
-    ...withheld(game.difficulty, game.clients, game.playerResearch, game.rng),
+    ...withheld(
+      game.difficulty,
+      game.clients,
+      game.playerResearch,
+      game.rng,
+      game.players
+    ),
     ...offered(game.difficulty, game.clients, game.rules)
   );
 

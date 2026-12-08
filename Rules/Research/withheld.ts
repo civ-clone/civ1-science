@@ -7,6 +7,10 @@ import {
   instance as gameDifficultyRegistryInstance,
 } from '@civ-clone/core-difficulty/GameDifficultyRegistry';
 import {
+  PlayerRegistry,
+  instance as playerRegistryInstance,
+} from '@civ-clone/core-player/PlayerRegistry';
+import {
   PlayerResearchRegistry,
   instance as playerResearchRegistryInstance,
 } from '@civ-clone/core-science/PlayerResearchRegistry';
@@ -29,18 +33,22 @@ import { instance as rngInstance } from '@civ-clone/core-random';
 //          if (turn_tick && !cur_tier && !has_tech(civnow, top) && rand_scaled(2))
 //              return -1;
 //
-//  With more than one person playing, it's withheld when any of them doesn't have it. Darwin's Voyage's completions are
-//  research too, so they're withheld as v474.05 withholds them (`CITYMGT.C` ~761, `TURN.C` ~659).
+//  With more than one person playing, it's withheld when any of them still in the game doesn't have it: a defeated
+//  player leaves `PlayerRegistry` but their research stays registered, and what they never learnt is no reason to hold
+//  anyone back (civ-clone/web-renderer#1672). Darwin's Voyage's completions are research too, so they're withheld as
+//  v474.05 withholds them (`CITYMGT.C` ~761, `TURN.C` ~659).
 export const getRules: (
   gameDifficultyRegistry?: GameDifficultyRegistry,
   clientRegistry?: ClientRegistry,
   playerResearchRegistry?: PlayerResearchRegistry,
-  randomNumberGenerator?: () => number
+  randomNumberGenerator?: () => number,
+  playerRegistry?: PlayerRegistry
 ) => Withheld[] = (
   gameDifficultyRegistry: GameDifficultyRegistry = gameDifficultyRegistryInstance,
   clientRegistry: ClientRegistry = clientRegistryInstance,
   playerResearchRegistry: PlayerResearchRegistry = playerResearchRegistryInstance,
-  randomNumberGenerator: () => number = rngInstance
+  randomNumberGenerator: () => number = rngInstance,
+  playerRegistry: PlayerRegistry = playerRegistryInstance
 ): Withheld[] => [
   new Withheld(
     WITHHELD_RULE,
@@ -57,6 +65,7 @@ export const getRules: (
           .some(
             (other: PlayerResearch): boolean =>
               isHuman(other.player(), clientRegistry) &&
+              playerRegistry.includes(other.player()) &&
               !other.completed(AdvanceType)
           )
     ),
