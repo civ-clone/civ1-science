@@ -103,7 +103,9 @@ describe('civ1-science requirements', (): void => {
       'civ1-science:research/requirements/Railroad',
       'civ1-science:research/requirements/Recycling',
       'civ1-science:research/requirements/Refining',
-      'civ1-science:research/requirements/Religion',
+      // Named for the advance's class, which is `ReligionAdvance` since base-science-advance-religion left `Religion` to
+      //  the Religion plugin's faiths (civ-clone/web-renderer#1825).
+      'civ1-science:research/requirements/ReligionAdvance',
       'civ1-science:research/requirements/Robotics',
       'civ1-science:research/requirements/Rocketry',
       'civ1-science:research/requirements/SpaceFlight',
